@@ -155,7 +155,7 @@ export default function Home() {
         <IconButton
           icon="notifications-outline"
           onPress={() => router.push('/(tabs)/profile')}
-          badge={newlyUnlocked.length > 0 || alphas.length > 0}
+          badge={newlyUnlocked.length > 0}
           accessibilityLabel="Notifications"
         />
       </View>

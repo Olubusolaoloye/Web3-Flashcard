@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { AchievementUnlock } from '../src/components/AchievementUnlock';
 import { ContentProvider, useContent } from '../src/state/ContentContext';
 import { ProgressProvider, useProgress } from '../src/state/ProgressContext';
 import { ThemeProvider, useTheme } from '../src/theme';
@@ -81,6 +82,8 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="quiz/[quizId]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
+      {/* Root-level so a badge earned on any screen is announced. */}
+      <AchievementUnlock />
     </NavigationThemeProvider>
   );
 }

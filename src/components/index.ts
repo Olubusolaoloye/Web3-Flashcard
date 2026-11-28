@@ -1,3 +1,4 @@
+export * from './AchievementUnlock';
 export * from './AlphaCarousel';
 export * from './AppText';
 export * from './Button';
