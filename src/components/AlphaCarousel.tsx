@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
-import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AlphaSpotlight } from '../types';
 import { useTheme } from '../theme';
 import { formatTimeRemaining } from '../utils/time';
@@ -10,6 +10,79 @@ import { AppText as Text } from './AppText';
 interface AlphaCarouselProps {
   alphas: AlphaSpotlight[];
 }
+
+const IMAGE_HEIGHT = 148;
+
+/** Spotlight categories are free text typed by an admin, so match loosely and
+ * fall back to something neutral rather than showing nothing. */
+const CATEGORY_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  coin: 'logo-bitcoin',
+  token: 'logo-bitcoin',
+  dapp: 'apps',
+  app: 'apps',
+  defi: 'trending-up',
+  event: 'calendar',
+  airdrop: 'gift',
+  nft: 'color-palette',
+};
+
+function categoryIcon(category: string): keyof typeof Ionicons.glyphMap {
+  return CATEGORY_ICONS[category.trim().toLowerCase()] ?? 'sparkles';
+}
+
+/**
+ * Spotlight artwork, with the two states a remote admin-supplied URL makes
+ * likely: still loading, and never going to load. A dead or slow link would
+ * otherwise leave a bare grey rectangle on the home screen.
+ *
+ * The card stays tappable in every state — the destination link is the point of
+ * the card, and it can be perfectly good while the image is not.
+ */
+const AlphaImage: React.FC<{ alpha: AlphaSpotlight }> = ({ alpha }) => {
+  const { colors } = useTheme();
+  const uri = alpha.imageUrl?.trim();
+  // A row can be saved with a blank image_url; don't attempt a fetch for one.
+  const [state, setState] = useState<'loading' | 'loaded' | 'error'>(uri ? 'loading' : 'error');
+
+  // Editing the row's image should retry rather than keep showing the old failure.
+  useEffect(() => {
+    setState(uri ? 'loading' : 'error');
+  }, [uri]);
+
+  if (state === 'error') {
+    return (
+      <View
+        style={{
+          height: IMAGE_HEIGHT,
+          backgroundColor: colors.primaryMuted,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Ionicons name={categoryIcon(alpha.category)} size={38} color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ height: IMAGE_HEIGHT, backgroundColor: colors.surfaceAlt }}>
+      <Image
+        source={{ uri }}
+        style={{ width: '100%', height: IMAGE_HEIGHT }}
+        resizeMode="cover"
+        onLoad={() => setState('loaded')}
+        onError={() => setState('error')}
+        // The surrounding Pressable already carries the label.
+        accessible={false}
+      />
+      {state === 'loading' ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      ) : null}
+    </View>
+  );
+};
 
 /**
  * Horizontally paged promo strip for Alpha Spotlights.
@@ -58,11 +131,7 @@ export const AlphaCarousel: React.FC<AlphaCarouselProps> = ({ alphas }) => {
                 })}
               >
                 <View style={{ position: 'relative' }}>
-                  <Image
-                    source={{ uri: alpha.imageUrl }}
-                    style={{ width: '100%', height: 148, backgroundColor: colors.surfaceAlt }}
-                    resizeMode="cover"
-                  />
+                  <AlphaImage alpha={alpha} />
                   <View
                     style={{
                       position: 'absolute',
